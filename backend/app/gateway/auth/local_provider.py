@@ -22,10 +22,10 @@ class LocalAuthProvider(AuthProvider):
         self._repo = repository
 
     async def authenticate(self, credentials: dict) -> User | None:
-        """Authenticate with email and password.
+        """Authenticate with email (password optional for passwordless login).
 
         Args:
-            credentials: dict with 'email' and 'password' keys
+            credentials: dict with 'email' key, 'password' is optional
 
         Returns:
             User if authentication succeeds, None otherwise
@@ -33,28 +33,26 @@ class LocalAuthProvider(AuthProvider):
         email = credentials.get("email")
         password = credentials.get("password")
 
-        if not email or not password:
+        if not email:
             return None
 
         user = await self._repo.get_user_by_email(email)
         if user is None:
             return None
 
-        if user.password_hash is None:
-            # OAuth user without local password
-            return None
+        if password is not None:
+            if user.password_hash is None:
+                return None
 
-        if not await verify_password_async(password, user.password_hash):
-            return None
+            if not await verify_password_async(password, user.password_hash):
+                return None
 
-        if needs_rehash(user.password_hash):
-            try:
-                user.password_hash = await hash_password_async(password)
-                await self._repo.update_user(user)
-            except Exception:
-                # Rehash is an opportunistic upgrade; a transient DB error must not
-                # prevent an otherwise-valid login from succeeding.
-                logger.warning("Failed to rehash password for user %s; login will still succeed", user.email, exc_info=True)
+            if needs_rehash(user.password_hash):
+                try:
+                    user.password_hash = await hash_password_async(password)
+                    await self._repo.update_user(user)
+                except Exception:
+                    logger.warning("Failed to rehash password for user %s; login will still succeed", user.email, exc_info=True)
 
         return user
 

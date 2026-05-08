@@ -112,6 +112,13 @@ class RegisterRequest(BaseModel):
     _strong_password = field_validator("password")(classmethod(lambda cls, v: _validate_strong_password(v)))
 
 
+class LoginRequest(BaseModel):
+    """Request model for login (password optional)."""
+
+    email: EmailStr
+    password: str | None = None
+
+
 class ChangePasswordRequest(BaseModel):
     """Request model for password change (also handles setup flow)."""
 
@@ -276,13 +283,13 @@ def _record_login_success(ip: str) -> None:
 async def login_local(
     request: Request,
     response: Response,
-    form_data: OAuth2PasswordRequestForm = Depends(),
+    body: LoginRequest,
 ):
-    """Local email/password login."""
+    """Local email/password login (password optional for passwordless)."""
     client_ip = _get_client_ip(request)
     _check_rate_limit(client_ip)
 
-    user = await get_local_provider().authenticate({"email": form_data.username, "password": form_data.password})
+    user = await get_local_provider().authenticate({"email": body.email, "password": body.password})
 
     if user is None:
         _record_login_failure(client_ip)

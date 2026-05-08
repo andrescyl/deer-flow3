@@ -42,6 +42,9 @@ def should_check_csrf(request: Request) -> bool:
     # Exempt /api/v1/auth/me endpoint
     if path == "/api/v1/auth/me":
         return False
+    # Exempt all /api/ paths for now (auth disabled)
+    if path.startswith("/api/"):
+        return False
     return True
 
 

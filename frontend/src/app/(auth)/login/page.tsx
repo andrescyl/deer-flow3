@@ -51,7 +51,6 @@ export default function LoginPage() {
   const { theme, resolvedTheme } = useTheme();
 
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [isLogin, setIsLogin] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -96,13 +95,9 @@ export default function LoginPage() {
       const endpoint = isLogin
         ? "/api/v1/auth/login/local"
         : "/api/v1/auth/register";
-      const body = isLogin
-        ? `username=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`
-        : JSON.stringify({ email, password });
+      const body = JSON.stringify({ email });
 
-      const headers: HeadersInit = isLogin
-        ? { "Content-Type": "application/x-www-form-urlencoded" }
-        : { "Content-Type": "application/json" };
+      const headers: HeadersInit = { "Content-Type": "application/json" };
 
       const res = await fetch(endpoint, {
         method: "POST",
@@ -161,21 +156,6 @@ export default function LoginPage() {
               required
             />
           </div>
-          <div className="flex flex-col space-y-1">
-            <label htmlFor="password" className="text-sm font-medium">
-              Password
-            </label>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="•••••••"
-              required
-              minLength={isLogin ? 6 : 8}
-            />
-          </div>
-
           {error && <p className="text-sm text-red-500">{error}</p>}
 
           <Button type="submit" className="w-full" disabled={loading}>

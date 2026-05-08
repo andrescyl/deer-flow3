@@ -184,10 +184,13 @@ def get_local_provider() -> LocalAuthProvider:
 
 
 async def get_current_user_from_request(request: Request):
-    """Get the current authenticated user from the request cookie.
+    """Get the current authenticated user from request state (set by middleware) or cookie.
 
     Raises HTTPException 401 if not authenticated.
     """
+    if hasattr(request.state, "user") and request.state.user is not None:
+        return request.state.user
+
     from app.gateway.auth import decode_token
     from app.gateway.auth.errors import AuthErrorCode, AuthErrorResponse, TokenError, token_error_to_code
 
