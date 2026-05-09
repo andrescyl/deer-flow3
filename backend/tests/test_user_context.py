@@ -76,14 +76,14 @@ def test_protocol_rejects_no_id():
 # ---------------------------------------------------------------------------
 
 
-def test_default_user_id_is_default():
-    assert DEFAULT_USER_ID == "default"
+def test_default_user_id_is_anonymous():
+    assert DEFAULT_USER_ID == "00000000-0000-0000-0000-000000000001"
 
 
 @pytest.mark.no_auto_user
 def test_effective_user_id_returns_default_when_no_user():
     """No user in context -> fallback to DEFAULT_USER_ID."""
-    assert get_effective_user_id() == "default"
+    assert get_effective_user_id() == "00000000-0000-0000-0000-000000000001"
 
 
 @pytest.mark.no_auto_user

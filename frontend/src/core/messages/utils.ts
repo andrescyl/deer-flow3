@@ -77,10 +77,17 @@ export function getMessageGroups(messages: Message[]): MessageGroup[] {
         if (open) {
           open.messages.push(message);
         } else {
-          console.error(
-            "Unexpected tool message outside a processing group",
-            message,
+          // Create a standalone tool result group for orphan tool messages
+          // This handles cases where tool results arrive after the processing group closed
+          console.warn(
+            "Tool message outside processing group - creating standalone group",
+            message.name,
           );
+          groups.push({
+            id: message.id || `tool-${Date.now()}`,
+            type: "assistant:tool-result",
+            messages: [message],
+          });
         }
       }
       continue;

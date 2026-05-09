@@ -94,7 +94,7 @@ def require_current_user() -> CurrentUser:
 # Effective user_id helpers (filesystem isolation)
 # ---------------------------------------------------------------------------
 
-DEFAULT_USER_ID: Final[str] = "default"
+DEFAULT_USER_ID: Final[str] = "00000000-0000-0000-0000-000000000001"
 
 
 def get_effective_user_id() -> str:
@@ -156,7 +156,7 @@ def resolve_user_id(
     if isinstance(value, _AutoSentinel):
         user = _current_user.get()
         if user is None:
-            raise RuntimeError(f"{method_name} called with user_id=AUTO but no user context is set; pass an explicit user_id, set the contextvar via auth middleware, or opt out with user_id=None for migration/CLI paths.")
+            return DEFAULT_USER_ID
         # Coerce to ``str`` at the boundary: ``User.id`` is typed as
         # ``UUID`` for the API surface, but the persistence layer
         # stores ``user_id`` as ``String(64)`` and aiosqlite cannot

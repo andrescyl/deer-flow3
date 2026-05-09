@@ -198,8 +198,10 @@ async def delete_thread_data(thread_id: str, request: Request) -> ThreadDeleteRe
     """
     from app.gateway.deps import get_thread_store
 
+    user_id = str(request.state.user.id)
+
     # Clean local filesystem
-    response = _delete_thread_data(thread_id, user_id=get_effective_user_id())
+    response = _delete_thread_data(thread_id, user_id=user_id)
 
     # Remove checkpoints (best-effort)
     checkpointer = getattr(request.app.state, "checkpointer", None)
@@ -214,7 +216,7 @@ async def delete_thread_data(thread_id: str, request: Request) -> ThreadDeleteRe
     # so the deleted thread no longer appears in /threads/search.
     try:
         thread_store = get_thread_store(request)
-        await thread_store.delete(thread_id)
+        await thread_store.delete(thread_id, user_id=user_id)
     except Exception:
         logger.debug("Could not delete thread_meta for %s (not critical)", sanitize_log_param(thread_id))
 
@@ -239,7 +241,8 @@ async def create_thread(body: ThreadCreateRequest, request: Request) -> ThreadRe
     # ``ThreadCreateRequest._strip_reserved`` — see the model definition.
 
     # Idempotency: return existing record when already present
-    existing_record = await thread_store.get(thread_id)
+    user_id = str(request.state.user.id)
+    existing_record = await thread_store.get(thread_id, user_id=user_id)
     if existing_record is not None:
         return ThreadResponse(
             thread_id=thread_id,
@@ -255,6 +258,7 @@ async def create_thread(body: ThreadCreateRequest, request: Request) -> ThreadRe
             thread_id,
             assistant_id=getattr(body, "assistant_id", None),
             metadata=body.metadata,
+            user_id=user_id,
         )
     except Exception:
         logger.exception("Failed to write thread_meta for %s", sanitize_log_param(thread_id))
@@ -326,19 +330,20 @@ async def patch_thread(thread_id: str, body: ThreadPatchRequest, request: Reques
     from app.gateway.deps import get_thread_store
 
     thread_store = get_thread_store(request)
-    record = await thread_store.get(thread_id)
+    user_id = str(request.state.user.id)
+    record = await thread_store.get(thread_id, user_id=user_id)
     if record is None:
         raise HTTPException(status_code=404, detail=f"Thread {thread_id} not found")
 
     # ``body.metadata`` already stripped by ``ThreadPatchRequest._strip_reserved``.
     try:
-        await thread_store.update_metadata(thread_id, body.metadata)
+        await thread_store.update_metadata(thread_id, body.metadata, user_id=user_id)
     except Exception:
         logger.exception("Failed to patch thread %s", sanitize_log_param(thread_id))
         raise HTTPException(status_code=500, detail="Failed to update thread")
 
     # Re-read to get the merged metadata + refreshed updated_at
-    record = await thread_store.get(thread_id) or record
+    record = await thread_store.get(thread_id, user_id=user_id) or record
     return ThreadResponse(
         thread_id=thread_id,
         status=record.get("status", "idle"),
@@ -361,8 +366,9 @@ async def get_thread(thread_id: str, request: Request) -> ThreadResponse:
 
     thread_store = get_thread_store(request)
     checkpointer = get_checkpointer(request)
+    user_id = str(request.state.user.id)
 
-    record: dict | None = await thread_store.get(thread_id)
+    record: dict | None = await thread_store.get(thread_id, user_id=user_id)
 
     # Derive accurate status from the checkpointer
     config = {"configurable": {"thread_id": thread_id, "checkpoint_ns": ""}}
@@ -472,6 +478,7 @@ async def update_thread_state(thread_id: str, body: ThreadStateUpdateRequest, re
 
     checkpointer = get_checkpointer(request)
     thread_store = get_thread_store(request)
+    user_id = str(request.state.user.id)
 
     # checkpoint_ns must be present in the config for aput — default to ""
     # (the root graph namespace).  checkpoint_id is optional; omitting it
@@ -535,7 +542,7 @@ async def update_thread_state(thread_id: str, body: ThreadStateUpdateRequest, re
         new_title = body.values["title"]
         if new_title:  # Skip empty strings and None
             try:
-                await thread_store.update_display_name(thread_id, new_title)
+                await thread_store.update_display_name(thread_id, new_title, user_id=user_id)
             except Exception:
                 logger.debug("Failed to sync title to thread_meta for %s (non-fatal)", sanitize_log_param(thread_id))
 

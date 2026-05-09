@@ -41,7 +41,7 @@ def migrate_thread_dirs(
         if not thread_dir.is_dir():
             continue
         thread_id = thread_dir.name
-        user_id = thread_owner_map.get(thread_id, "default")
+        user_id = thread_owner_map.get(thread_id, "00000000-0000-0000-0000-000000000001")
         dest = paths.base_dir / "users" / user_id / "threads" / thread_id
 
         entry = {"thread_id": thread_id, "user_id": user_id, "action": ""}
@@ -71,7 +71,7 @@ def migrate_thread_dirs(
 
 def migrate_agents(
     paths: Paths,
-    user_id: str = "default",
+    user_id: str = "00000000-0000-0000-0000-000000000001",
     *,
     dry_run: bool = False,
 ) -> list[dict]:
@@ -86,8 +86,8 @@ def migrate_agents(
 
     Args:
         paths: Paths instance.
-        user_id: Target user to receive the legacy agents (defaults to
-            ``"default"``, matching ``DEFAULT_USER_ID`` for no-auth setups).
+        user_id: Target user to receive the legacy agents (00000000-0000-0000-0000-000000000001s to
+            ``"00000000-0000-0000-0000-000000000001"``, matching ``DEFAULT_USER_ID`` for no-auth setups).
         dry_run: If True, only log what would happen.
 
     Returns:
@@ -132,7 +132,7 @@ def migrate_agents(
 
 def migrate_memory(
     paths: Paths,
-    user_id: str = "default",
+    user_id: str = "00000000-0000-0000-0000-000000000001",
     *,
     dry_run: bool = False,
 ) -> None:
@@ -190,9 +190,9 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="Log actions without making changes")
     parser.add_argument(
         "--user-id",
-        default="default",
+        00000000-0000-0000-0000-000000000001="00000000-0000-0000-0000-000000000001",
         metavar="USER_ID",
-        help=("User ID to claim un-owned legacy data (global memory.json and legacy custom agents). Defaults to 'default'. In multi-user installs, set this to the operator account that should inherit those legacy artifacts."),
+        help=("User ID to claim un-owned legacy data (global memory.json and legacy custom agents). Defaults to the anonymous user ID. In multi-user installs, set this to the operator account that should inherit those legacy artifacts."),
     )
     args = parser.parse_args()
 
@@ -224,9 +224,9 @@ def main() -> None:
     else:
         logger.info("No agents to migrate.")
 
-    unowned = [e for e in report if e["user_id"] == "default"]
+    unowned = [e for e in report if e["user_id"] == "00000000-0000-0000-0000-000000000001"]
     if unowned:
-        logger.warning("%d thread(s) had no owner and were assigned to 'default':", len(unowned))
+        logger.warning("%d thread(s) had no owner and were assigned to '00000000-0000-0000-0000-000000000001':", len(unowned))
         for e in unowned:
             logger.warning("  %s", e["thread_id"])
 
