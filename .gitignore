@@ -60,3 +60,6 @@ config.yaml.bak
 .gstack/
 .worktrees
 graphify-out/
+.opencode/opencode.json
+.opencode/plugins/graphify.js
+backend/uv.lock
