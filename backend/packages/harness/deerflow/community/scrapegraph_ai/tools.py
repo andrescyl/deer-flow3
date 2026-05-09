@@ -17,18 +17,30 @@ _executor = ThreadPoolExecutor(max_workers=2)
 
 
 def _get_ollama_config(model_name: str) -> dict:
-    """Get Ollama configuration for ScrapeGraphAI."""
+    """Get Ollama configuration for ScrapeGraphAI.
+    
+    Uses DuckDuckGo's auto-embeddings (no separate embeddings config needed).
+    ScrapeGraphAI v1.76+ can auto-generate embeddings when not provided.
+    """
     if not model_name.startswith("ollama/"):
         model_name = f"ollama/{model_name}"
     
-    return {
-        "llm": {
-            "model": model_name,
-            "base_url": "http://host.docker.internal:11434",
-            "model_tokens": 8192,
-        },
+    from langchain_ollama import ChatOllama
+    
+    # ScrapeGraphAI v1.76+ needs LangChain model instances
+    llm_model = ChatOllama(
+        model=model_name,
+        base_url="http://host.docker.internal:11434",
+        model_tokens=8192,
+    )
+    
+    # Omit embeddings - DuckDuckGo provides auto-generated embeddings
+    config = {
+        "llm": llm_model,
         "headless": True,
     }
+    
+    return config
 
 
 def _run_search_graph(query: str, model: str) -> str:
